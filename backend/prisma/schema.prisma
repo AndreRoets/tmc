@@ -1,0 +1,123 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./tmc-backend.db"
+}
+
+//
+// ===============================
+// BASE MODELS
+// ===============================
+//
+
+model Document {
+  id        String   @id @default(cuid())
+  title     String
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  action    String
+  entityId  String?
+  createdAt DateTime @default(now())
+}
+
+//
+// ===============================
+// ORGANIZATIONAL STRUCTURE MODELS
+// ===============================
+//
+
+// ROLES (Admin, Manager, TL, Agent, etc.)
+model Role {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  systemRole  Boolean  @default(false) // protects core roles
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users           User[]
+  rolePermissions RolePermission[]
+}
+
+// PERMISSIONS (view docs, edit users, manage training, etc.)
+model Permission {
+  id          String  @id @default(cuid())
+  key         String  @unique // e.g. "document.view.all"
+  name        String
+  description String?
+
+  rolePermissions RolePermission[]
+}
+
+// MANY-TO-MANY: Role <-> Permission
+model RolePermission {
+  id           String @id @default(cuid())
+  roleId       String
+  permissionId String
+
+  role       Role       @relation(fields: [roleId], references: [id])
+  permission Permission @relation(fields: [permissionId], references: [id])
+
+  @@unique([roleId, permissionId])
+}
+
+// BRANCH (every user belongs to a branch)
+model Branch {
+  id        String   @id @default(cuid())
+  name      String
+  region    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Principal for this branch
+  principalUserId String?
+  principal       User?   @relation("BranchPrincipal", fields: [principalUserId], references: [id])
+
+  // Users belonging to this branch
+  users User[]
+}
+
+//
+// ===============================
+// USER MODEL � FINAL, MERGED, CLEAN
+// ===============================
+//
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  fullName  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Branch relationship
+  branchId String?
+  branch   Branch? @relation(fields: [branchId], references: [id])
+
+  // Role relationship
+  roleId String?
+  role   Role?   @relation(fields: [roleId], references: [id])
+
+  // Supervisor hierarchy (self-relation)
+  supervisorId String?
+  supervisor   User?   @relation("UserSupervisor", fields: [supervisorId], references: [id])
+  subordinates User[]  @relation("UserSupervisor")
+
+  // Principal for branches (reverse)
+  principalForBranches Branch[] @relation("BranchPrincipal")
+
+  // Documents created by this user
+  documents Document[]
+}
