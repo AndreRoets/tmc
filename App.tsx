@@ -19,7 +19,7 @@ import { RiskRating } from './modules/compliance/ui/RiskRating';
 import { PepSanctions } from './modules/compliance/ui/PepSanctions';
 import { ComplianceScore } from './modules/compliance/ui/ComplianceScore';
 import { BranchCompliance } from './modules/compliance/ui/BranchCompliance';
-
+// toets vir Andre
 // Supervision
 import { CandidateLogs } from './modules/supervision/ui/CandidateLogs';
 import { SupervisorReview } from './modules/supervision/ui/SupervisorReview';
